@@ -1,0 +1,2 @@
+#!/bin/bash
+mkdir -p "day${1}" && wget --no-cookies --header "Cookie: session=$(cat cookie.txt)" "https://adventofcode.com/2026/day/${1}/input" -O "day${1}/input"
