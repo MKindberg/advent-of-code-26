@@ -1,64 +1,41 @@
 let read_lines path = In_channel.with_open_text path In_channel.input_lines
 let input = read_lines "input"
-
-(* 5 *)
-(* let input = "#.###\n.##.#\n##.##\n.#.#.\n.##.#" |> String.split_on_char '\n' *)
-
-(* 1 *)
-(* let input = "#...#\n.....\n.....\n.....\n#...#" |> String.split_on_char '\n' *)
-(* let input = ".#...\n....#\n.....\n#....\n...#." |> String.split_on_char '\n' *)
-
-(* let input = "..#..\n.....\n#...#\n.....\n..#.." |> String.split_on_char '\n' *)
-(* let input = *)
-(*   "....#..\n.......\n#......\n.......\n......#\n.......\n..#...." *)
-(*   |> String.split_on_char '\n' *)
-
-(* 6 *)
-(* let input = *)
-(*   "#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#" *)
-(*   |> String.split_on_char '\n' *)
-
-(* let input = *)
-(*   "..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#.." *)
-(*   |> String.split_on_char '\n' *)
-
-(* 196 *)
-(* let input = *)
-(*   "#######\n#######\n#######\n#######\n#######\n#######\n#######" *)
-(* |> String.split_on_char '\n' *)
-
 let string_to_chars s = s |> String.to_seq |> List.of_seq
 let map = input |> List.map string_to_chars
 let enumerate l = List.mapi (fun i e -> (i, e)) l
 
 let to_coord e (row, acc) =
   match e with
-  | col, '.' -> (row, acc)
+  | _, '.' -> (row, acc)
   | col, '#' -> (row, (col, row) :: acc)
   | _ -> failwith "Invalid char"
 
 let coords =
-  map
-  |> List.map (fun l -> enumerate l)
-  |> enumerate
+  map |> List.map enumerate |> enumerate
   |> List.map (fun (r, l) -> List.fold_right to_coord l (r, []))
-  |> List.map (fun (r, l) -> l)
+  |> List.map snd
+
+let map = map |> List.map Array.of_list |> Array.of_list
 
 let has_coord m (x, y) =
-  if y >= 0 && x >= 0 && y < List.length m && x < (List.hd m |> List.length)
-  then List.nth m y |> (Fun.flip List.nth) x |> Char.equal '#'
+  if y >= 0 && x >= 0 && y < Array.length m && x < (m.(0) |> Array.length) then
+    m.(y).(x) |> Char.equal '#'
   else false
 
 let squares map l =
-  l |> List.to_seq
-  |> Seq.product (List.to_seq l)
-  |> Seq.filter (fun (a, b) -> a <> b)
-  |> List.of_seq
-  |> List.filter_map (fun ((x1, y1), (x2, y2)) ->
-      let dx = x2 - x1 and dy = y2 - y1 in
-      if has_coord map (x1 - dy, y1 + dx) && has_coord map (x2 - dy, y2 + dx)
-      then Some [ (x1, y1); (x2, y2); (x1 - dy, y1 + dx); (x2 - dy, y2 + dx) ]
-      else None)
+  List.fold_left
+    (fun acc a ->
+      List.fold_left
+        (fun bcc b ->
+          let x1, y1 = a and x2, y2 = b in
+          let dx = x2 - x1 and dy = y2 - y1 in
+          if has_coord map (x1 - dy, y1 + dx) && has_coord map (x2 - dy, y2 + dx)
+          then
+            [ (x1, y1); (x2, y2); (x1 - dy, y1 + dx); (x2 - dy, y2 + dx) ]
+            :: bcc
+          else bcc)
+        acc l)
+    [] l
   |> List.map (List.sort_uniq compare)
   |> List.filter (fun l -> List.length l = 4)
   |> List.sort_uniq compare |> List.length
