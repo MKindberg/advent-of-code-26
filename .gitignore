@@ -1,2 +1,7 @@
 input
 cookie.txt
+
+*.cmi
+*.cmx
+*.out
+*.o
